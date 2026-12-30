@@ -223,6 +223,22 @@ function wrapText(text, maxChars) {
   return lines.length ? lines : [""];
 }
 
+function fitCaption(text, maxChars, w, h, maxFontSize) {
+  const layout = (limit) => {
+    const lines = wrapText(text, limit);
+    const longest = Math.max(...lines.map((line) => line.length), 1);
+    const fontSize = Math.min(h / (lines.length * 1.15), (w / longest) * 1.65, maxFontSize);
+    return { lines, fontSize };
+  };
+  let best = layout(maxChars);
+  if (best.lines.length <= 5) return { ...best, fontSize: Math.max(18, best.fontSize) };
+  for (let limit = maxChars + 1; (w / limit) * 1.65 > best.fontSize; limit++) {
+    const candidate = layout(limit);
+    if (candidate.fontSize > best.fontSize) best = candidate;
+  }
+  return best;
+}
+
 function textSvg(text, box, width, height, index) {
   const x = box.x * width;
   const y = box.y * height;
@@ -231,20 +247,12 @@ function textSvg(text, box, width, height, index) {
   const centerX = x + w / 2;
   const centerY = y + h / 2;
   const maxChars = Math.max(8, Math.floor(w / Math.max(12, width * 0.032)));
-  let lines = wrapText(text, maxChars).slice(0, 5);
-  const fontSize = Math.max(
-    18,
-    Math.min(
-      h / (lines.length * 1.15),
-      (w / Math.max(...lines.map((line) => line.length), 1)) * 1.65,
-      width * 0.07,
-    ),
-  );
+  const { lines, fontSize } = fitCaption(text, maxChars, w, h, width * 0.07);
   const lineHeight = fontSize * 1.08;
   const totalHeight = lineHeight * lines.length;
   const rotate = box.rotate ? ` rotate(${box.rotate} ${centerX} 0)` : "";
-  lines = lines.map(escapeXml);
   const tspans = lines
+    .map(escapeXml)
     .map((line, lineIndex) => {
       const dy = lineIndex === 0 ? -(totalHeight - lineHeight) / 2 : lineHeight;
       return `<tspan x="${centerX.toFixed(1)}" dy="${dy.toFixed(1)}">${line}</tspan>`;
