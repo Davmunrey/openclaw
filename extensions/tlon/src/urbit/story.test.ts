@@ -87,6 +87,18 @@ it.each<[string, Story]>([
       ...inline("after"),
     ],
   ],
+  [
+    "ask ~sampel-palnet, ~marzod or (~zod)",
+    inline(
+      "ask ",
+      { ship: "~sampel-palnet" },
+      ", ",
+      { ship: "~marzod" },
+      " or (",
+      { ship: "~zod" },
+      ")",
+    ),
+  ],
   ["***both*** done", inline({ bold: [{ italics: ["both"] }] }, " done")],
   ["- see **![chart](https://example.com/chart.png)**", [...inline("- see "), chart]],
   [
@@ -100,12 +112,15 @@ it.each<[string, Story]>([
 ])("renders Markdown without losing structure: %s", (markdown, expected) => {
   expect(markdownToStory(markdown)).toEqual(expected);
 });
-it.each(["5 * 3 * 2 = 30", "a ** b ** c", "1 ~~ 2 ~~ 3", "run snake_case_ and x__y__ now"])(
-  "keeps delimiters that are not emphasis: %s",
-  (markdown) => {
-    expect(markdownToStory(markdown)).toEqual(plain(markdown));
-  },
-);
+it.each([
+  "5 * 3 * 2 = 30",
+  "a ** b ** c",
+  "1 ~~ 2 ~~ 3",
+  "run snake_case_ and x__y__ now",
+  "takes ~an hour, ~five runs, ~user/dir or foo~zod",
+])("keeps literal symbols that are not formatting: %s", (markdown) => {
+  expect(markdownToStory(markdown)).toEqual(plain(markdown));
+});
 
 it.each([
   ["intro\n- one\n- two\noutro"],

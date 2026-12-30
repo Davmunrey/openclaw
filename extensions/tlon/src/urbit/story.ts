@@ -1,3 +1,4 @@
+import { valid } from "@urbit/aura";
 import { expectDefined } from "openclaw/plugin-sdk/expect-runtime";
 
 const BACKTICK_FENCE_PATTERN = /^(`{3,})([^`]*)$/u;
@@ -65,6 +66,11 @@ function matchMarkdownDestination(text: string, image: boolean): InlineMatch | n
   return null;
 }
 
+function matchShip(text: string): InlineMatch | null {
+  const match = /^(~(?:[a-z]{6}(?:--?[a-z]{6})*|[a-z]{3}))(?!-?[a-z0-9])/.exec(text);
+  return match?.[1] && valid("p", match[1]) ? match : null;
+}
+
 function matchBareUrl(text: string): InlineMatch | null {
   let url = /^https?:\/\/[^\s<>"\]]+/.exec(text)?.[0];
   if (!url) {
@@ -84,7 +90,8 @@ const INLINE_MARKDOWN_RULES: ReadonlyArray<{
   render: (match: InlineMatch) => StoryInline;
 }> = [
   {
-    pattern: /^(~[a-z][-a-z0-9]*)/,
+    pattern: matchShip,
+    wordStart: true,
     render: (match) => ({ ship: expectDefined(match[1], "ship mention capture") }),
   },
   {
