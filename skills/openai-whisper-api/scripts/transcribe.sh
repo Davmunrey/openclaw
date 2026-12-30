@@ -9,6 +9,13 @@ EOF
   exit 2
 }
 
+require_value() {
+  if [[ "$2" -lt 2 ]]; then
+    echo "Missing value for $1" >&2
+    usage
+  fi
+}
+
 if [[ "${1:-}" == "" || "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
   usage
 fi
@@ -25,19 +32,23 @@ json_output=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --model)
-      model="${2:-}"
+      require_value "$1" "$#"
+      model="$2"
       shift 2
       ;;
     --out)
-      out="${2:-}"
+      require_value "$1" "$#"
+      out="$2"
       shift 2
       ;;
     --language)
-      language="${2:-}"
+      require_value "$1" "$#"
+      language="$2"
       shift 2
       ;;
     --prompt)
-      prompt="${2:-}"
+      require_value "$1" "$#"
+      prompt="$2"
       shift 2
       ;;
     --json)
