@@ -15,7 +15,7 @@ const skillRoot = path.resolve("skills/meme-maker");
 const scriptPath = path.join(skillRoot, "scripts/meme.mjs");
 const template = templates.find((entry) => entry.id === "two-buttons")!;
 
-function renderFixture(format: "svg" | "png", isolated = false) {
+function renderFixture(format: "svg" | "png", isolated = false, extraTexts: string[] = []) {
   const root = createTempDir("openclaw-meme-maker-");
   const cache = path.join(root, "cache");
   const imageDir = path.join(cache, "openclaw/meme-maker");
@@ -51,6 +51,7 @@ globalThis.fetch = () => { throw new Error("Unexpected network access"); };
       template.id,
       "--text",
       `\u001b7\u001b[31m\u001b[K${fish}\u0007\u001b[0m\v&\f\u001b8${chips}\uffff`,
+      ...extraTexts.flatMap((text) => ["--text", text]),
       "--out",
       out,
     ],
@@ -61,16 +62,24 @@ globalThis.fetch = () => { throw new Error("Unexpected network access"); };
 
 describe("meme-maker local rendering", () => {
   it("writes a self-contained SVG with escaped, box-centered text without optional rendering dependencies", async () => {
-    const { image, out, result } = renderFixture("svg", true);
+    const longCaption = Array.from({ length: 40 }, (_, index) => `word${index}`).join(" ");
+    const { image, out, result } = renderFixture("svg", true, [longCaption]);
     const { stdout } = await result;
     const svg = fs.readFileSync(out, "utf8");
     expect(stdout).toContain(out);
     expect(svg).toContain(`width="${template.width}" height="${template.height}"`);
     expect(svg).toContain(`data:image/jpeg;base64,${image.toString("base64")}`);
+    const longNode = svg.slice(svg.indexOf('data-box="1"'));
+    const longLines = [...longNode.matchAll(/>([^<]+)<\/tspan>/g)].map((match) => match[1]);
+    expect(longLines.join(" ")).toBe(longCaption);
+    const longFontSize = Number(longNode.match(/font-size="([\d.]+)"/)![1]);
+    expect(longFontSize * longLines.length).toBeLessThan(0.16 * template.height);
     const { Resvg } = await import("@resvg/resvg-js");
     const fontFiles = [path.resolve("src/gateway/assets/session-card/Lato-Regular.ttf")];
     const font = { fontFiles, loadSystemFonts: false };
-    const caption = new Resvg(svg.replace(/<image[^>]*\/>/, ""), { font }).innerBBox()!;
+    const caption = new Resvg(svg.replace(/<image[^>]*\/>|<text[^>]*data-box="1".*<\/text>/g, ""), {
+      font,
+    }).innerBBox()!;
     expect(svg).toContain(">Fish &amp;</tspan>");
     expect(svg).toContain(">chips</tspan>");
     expect(Math.abs(caption.x + caption.width / 2 - 138)).toBeLessThan(10);
